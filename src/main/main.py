@@ -55,6 +55,15 @@ def main():
 def load_and_clean_users(file_path):
 
     print("TODO: load_users")
+    conn - sqlite3.connect(':memory')
+    cursor = conn.cursor()
+
+    with open("users.csv", newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        rows = [(r["userId"], r["firstName"], r["lastName"]) for r in reader]
+    
+    cursor.executemany("INSERT INTO users (?, ?, ?)", rows)
+    conn.commit()
 
 
 # This function will load the callLogs.csv file into the callLogs table, discarding any records with incomplete data
@@ -69,7 +78,6 @@ def load_and_clean_call_logs(file_path):
 def write_user_analytics(csv_file_path):
 
     print("TODO: write_user_analytics")
-
 
 # This function will write the callLogs ordered by userId, then start time.
 # Then, write the ordered callLogs to orderedCalls.csv
