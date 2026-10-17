@@ -55,14 +55,24 @@ def main():
 def load_and_clean_users(file_path):
 
     print("TODO: load_users")
-    conn - sqlite3.connect(':memory')
-    cursor = conn.cursor()
-
-    with open("users.csv", newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        rows = [(r["userId"], r["firstName"], r["lastName"]) for r in reader]
-    
-    cursor.executemany("INSERT INTO users (?, ?, ?)", rows)
+    with open(file_path, newline='', encoding='utf-8') as f:
+        reader = csv.reader(f)
+        headers = [h.strip() for h in next(reader)]  # e.g. firstName,lastName
+ 
+        clean_rows = []
+        for row in reader:
+           
+            if len(row) != len(headers):
+                continue
+            values = [cell.strip() for cell in row]
+            
+            if '' in values:
+                continue
+            clean_rows.append(values)
+ 
+    columns = ', '.join(headers)
+    placeholders = ', '.join('?' for _ in headers)
+    cursor.executemany(f'INSERT INTO users ({columns}) VALUES ({placeholders})', clean_rows)
     conn.commit()
 
 
