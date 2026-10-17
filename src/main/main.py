@@ -57,7 +57,7 @@ def load_and_clean_users(file_path):
     print("TODO: load_users")
     with open(file_path, newline='', encoding='utf-8') as f:
         reader = csv.reader(f)
-        headers = [h.strip() for h in next(reader)]  # e.g. firstName,lastName
+        headers = [h.strip() for h in next(reader)]
  
         clean_rows = []
         for row in reader:
@@ -80,6 +80,23 @@ def load_and_clean_users(file_path):
 def load_and_clean_call_logs(file_path):
 
     print("TODO: load_call_logs")
+    with open(file_path, newline='', encoding='utf-8') as f:
+        reader = csv.reader(f)
+        headers = [h.strip() for h in next(reader)]
+ 
+        clean_rows = []
+        for row in reader:
+            if len(row) != len(headers):
+                continue
+            values = [cell.strip() for cell in row]
+            if '' in values:
+                continue
+            clean_rows.append(values)
+ 
+    columns = ', '.join(headers)
+    placeholders = ', '.join('?' for _ in headers)
+    cursor.executemany(f'INSERT INTO callLogs ({columns}) VALUES ({placeholders})', clean_rows)
+    conn.commit()
 
 
 # This function will write analytics data to testUserAnalytics.csv - average call time, and number of calls per user.
@@ -88,13 +105,37 @@ def load_and_clean_call_logs(file_path):
 def write_user_analytics(csv_file_path):
 
     print("TODO: write_user_analytics")
+    cursor.execute('''SELECT userId, startTime, endTime FROM callLogs''')
+ 
+    total_duration = {}
+    num_calls = {}
+    for user_id, start, end in cursor.fetchall():
+        duration = int(end) - int(start)
+        total_duration[user_id] = total_duration.get(user_id, 0) + duration
+        num_calls[user_id] = num_calls.get(user_id, 0) + 1
+ 
+    with open(csv_file_path, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(['userId', 'avgDuration', 'numCalls'])
+        for user_id in sorted(num_calls):
+            avg_duration = total_duration[user_id] / num_calls[user_id]
+            writer.writerow([user_id, avg_duration, num_calls[user_id]])
+     
 
 # This function will write the callLogs ordered by userId, then start time.
 # Then, write the ordered callLogs to orderedCalls.csv
 def write_ordered_calls(csv_file_path):
 
     print("TODO: write_ordered_calls")
-
+    cursor.execute('''SELECT callId, phoneNumber, startTime, endTime, direction, userId
+                      FROM callLogs
+                      ORDER BY userId, startTime''')
+    rows = cursor.fetchall()
+ 
+    with open(csv_file_path, 'w', newline='', encoding='utf-8') as f:
+        writer = csv.writer(f)
+        writer.writerow(['callId', 'phoneNumber', 'startTime', 'endTime', 'direction', 'userId'])
+        writer.writerows(rows)
 
 
 # No need to touch the functions below!------------------------------------------
